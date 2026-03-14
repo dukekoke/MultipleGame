@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>鬼滅之刃乘法挑戰</title>
+  <style>
+    body { font-family: "Microsoft JhengHei"; text-align: center; background: #111; color: #fff; }
+    h1 { color: #ff4444; }
+    #question { font-size: 2em; margin: 20px; }
+    #result { margin: 20px; font-size: 1.5em; }
+    .character img { width: 200px; margin-top: 20px; }
+    #hp { margin: 10px; font-size: 1.2em; }
+    #leaderboardList { list-style: none; padding: 0; }
+    #leaderboardList li { margin: 5px; font-size: 1.2em; }
+    button { margin: 10px; padding: 10px 20px; font-size: 1em; }
+  </style>
+</head>
+<body>
+  <h1>鬼滅之刃乘法挑戰</h1>
+
+  <!-- 背景音樂控制 -->
+  <audio id="bgMusic" src="sounds/kimetsu_theme.mp3" loop></audio>
+  <button onclick="toggleMusic()">播放 / 暫停音樂</button>
+
+  <!-- 角色選擇 -->
+  <h2>選擇角色</h2>
+  <select id="characterSelect" onchange="chooseCharacter()">
+    <option value="tanjiro">炭治郎</option>
+    <option value="nezuko">禰豆子</option>
+    <option value="zenitsu">善逸</option>
+    <option value="inosuke">伊之助</option>
+  </select>
+  <div class="character" id="character">
+    <img id="charImg" src="img/tanjiro.png" alt="角色">
+  </div>
+
+  <!-- 題目與答題 -->
+  <div id="question"></div>
+  <input type="number" id="answer" placeholder="輸入答案">
+  <button onclick="checkAnswer()">確認</button>
+  <div id="result"></div>
+  <div id="hp"></div>
+
+  <!-- 排行榜 -->
+  <h2>排行榜</h2>
+  <ul id="leaderboardList"></ul>
+
+  <!-- 分享成績 -->
+  <button onclick="shareScore()">分享成績</button>
+
+  <script>
+    let num1, num2;
+    let playerHP = 100;
+    let enemyHP = 100;
+    let level = 1;
+    let score = 0;
+    let currentCharacter = "tanjiro";
+    let leaderboard = [];
+
+    const skills = {
+      tanjiro: { attackImg: "img/tanjiro_attack.png", sound: "sounds/water_breath.mp3", skillName: "水之呼吸" },
+      nezuko: { attackImg: "img/nezuko_attack.png", sound: "sounds/nezuko_kick.mp3", skillName: "爆血術" },
+      zenitsu: { attackImg: "img/zenitsu_attack.png", sound: "sounds/thunder_breath.mp3", skillName: "雷之呼吸" },
+      inosuke: { attackImg: "img/inosuke_attack.png", sound: "sounds/beast_breath.mp3", skillName: "獸之呼吸" }
+    };
+
+    function chooseCharacter() {
+      currentCharacter = document.getElementById("characterSelect").value;
+      document.getElementById("charImg").src = `img/${currentCharacter}.png`;
+    }
+
+    function newQuestion() {
+      num1 = Math.floor(Math.random() * (level + 5)) + 1;
+      num2 = Math.floor(Math.random() * (level + 5)) + 1;
+      document.getElementById("question").innerText = `第 ${level} 關：${num1} × ${num2} = ?`;
+      document.getElementById("answer").value = "";
+      updateHP();
+    }
+
+    function checkAnswer() {
+      let ans = parseInt(document.getElementById("answer").value);
+      if (ans === num1 * num2) {
+        enemyHP -= 20;
+        score += 10;
+        let skill = skills[currentCharacter];
+        document.getElementById("result").innerText = `答對了！${skill.skillName}！`;
+        document.getElementById("charImg").src = skill.attackImg;
+        new Audio(skill.sound).play();
+      } else {
+        playerHP -= 15;
+        document.getElementById("result").innerText = "答錯了！鬼反擊了！";
+        document.getElementById("charImg").src = "img/enemy.png";
+        new Audio("sounds/enemy_attack.mp3").play();
+      }
+
+      setTimeout(() => {
+        document.getElementById("charImg").src = `img/${currentCharacter}.png`;
+      }, 2000);
+
+      if (enemyHP <= 0) {
+        level++;
+        enemyHP = 100;
+        alert(`成功通過第 ${level - 1} 關！進入第 ${level} 關！`);
+      }
+
+      if (playerHP <= 0) {
+        alert(`遊戲結束！你的分數是 ${score} 分`);
+        recordScore(currentCharacter, score);
+        resetGame();
+      }
+
+      newQuestion();
+    }
+
+    function updateHP() {
+      document.getElementById("hp").innerText = `玩家 HP: ${playerHP} / 鬼 HP: ${enemyHP} / 分數: ${score}`;
+    }
+
+    function recordScore(playerName, score) {
+      leaderboard.push({ name: playerName, score: score });
+      updateLeaderboard();
+    }
+
+    function updateLeaderboard() {
+      let list = document.getElementById("leaderboardList");
+      list.innerHTML = "";
+      leaderboard.sort((a, b) => b.score - a.score);
+      leaderboard.forEach(entry => {
+        let li = document.createElement("li");
+        li.textContent = `${entry.name}：${entry.score} 分`;
+        list.appendChild(li);
+      });
+    }
+
+    function shareScore() {
+      let text = `我在鬼滅之刃乘法挑戰中獲得 ${score} 分！你能打敗我嗎？`;
+      navigator.clipboard.writeText(text);
+      alert("成績已複製，可貼到社群分享！");
+    }
+
+    function toggleMusic() {
+      let music = document.getElementById("bgMusic");
+      if (music.paused) {
+        music.play();
+      } else {
+        music.pause();
+      }
+    }
+
+    function resetGame() {
+      level = 1;
+      playerHP = 100;
+      enemyHP = 100;
+      score = 0;
+      document.getElementById("charImg").src = `img/${currentCharacter}.png`;
+    }
+
+    window.onload = () => {
+      let music = document.getElementById("bgMusic");
+      music.play().catch(() => {
+        console.log("瀏覽器阻止自動播放，請手動點擊播放音樂");
+      });
+      newQuestion();
+    };
+  </script>
+</body>
+</html>
