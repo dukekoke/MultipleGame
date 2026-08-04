@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>詞戰江湖・武林拼字對決</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#1a1613;
+    --paper:#ece3ce;
+    --paper-dark:#ddd0b0;
+    --vermilion:#b23a2e;
+    --vermilion-dark:#8a271e;
+    --indigo:#2f4858;
+    --gold:#b08d57;
+    --bamboo:#5c7a5c;
+    --shadow: rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(178,58,46,.10), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(47,72,88,.15), transparent 45%),
+      var(--ink);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(178,58,46,.10), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(47,72,88,.15), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0px, rgba(255,255,255,.015) 1px, transparent 1px, transparent 3px),
+      var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    color:var(--paper);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .stage{
+    width:100%;
+    max-width:920px;
+  }
+  .title-wrap{
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .title{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:44px;
+    color:var(--vermilion);
+    letter-spacing:6px;
+    text-shadow:0 2px 0 rgba(0,0,0,.5);
+    margin:0;
+  }
+  .subtitle{
+    font-family:'Noto Serif TC', serif;
+    font-size:13px;
+    letter-spacing:4px;
+    color:var(--gold);
+    margin-top:2px;
+  }
+
+  .arena{
+    background:
+      linear-gradient(180deg, rgba(236,227,206,.04), rgba(236,227,206,.01)),
+      var(--ink);
+    border:1px solid var(--gold);
+    border-radius:6px;
+    padding:22px;
+    position:relative;
+    box-shadow:0 20px 50px var(--shadow), inset 0 0 60px rgba(178,58,46,.06);
+  }
+  .arena::before{
+    content:"";
+    position:absolute; inset:6px;
+    border:1px solid rgba(176,141,87,.35);
+    border-radius:4px;
+    pointer-events:none;
+  }
+
+  .fighters{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    margin-bottom:18px;
+  }
+  .fighter{
+    flex:1;
+    background:rgba(0,0,0,.25);
+    border:1px solid rgba(176,141,87,.4);
+    border-radius:6px;
+    padding:12px 14px;
+  }
+  .fighter.enemy{ text-align:right; }
+  .fighter-name{
+    font-family:'Noto Serif TC', serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:2px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .fighter.enemy .fighter-name{ justify-content:flex-end; }
+  .avatar{ font-size:26px; }
+  .hp-label{
+    font-size:11px;
+    color:var(--gold);
+    margin-top:6px;
+    letter-spacing:1px;
+  }
+  .hp-bar-track{
+    width:100%; height:12px;
+    background:#221c17;
+    border:1px solid rgba(176,141,87,.5);
+    border-radius:20px;
+    margin-top:4px;
+    overflow:hidden;
+  }
+  .hp-bar-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--bamboo), #7fa36e);
+    transition:width .5s ease;
+  }
+  .fighter.enemy .hp-bar-fill{
+    background:linear-gradient(90deg, #c0554a, var(--vermilion));
+    margin-left:auto;
+  }
+  .qi-label{
+    margin-top:8px;
+    font-size:12px;
+    color:#e7cf9a;
+  }
+  .qi-dots{ display:flex; gap:4px; margin-top:4px; }
+  .fighter.enemy .qi-dots{ justify-content:flex-end; }
+  .qi-dot{
+    width:9px; height:9px; border-radius:50%;
+    background:rgba(176,141,87,.25);
+    border:1px solid rgba(176,141,87,.5);
+  }
+  .qi-dot.filled{ background:var(--gold); box-shadow:0 0 6px var(--gold); }
+
+  .timer-wrap{
+    margin:6px 0 16px;
+  }
+  .timer-track{
+    height:8px; width:100%;
+    background:#221c17;
+    border-radius:20px;
+    border:1px solid rgba(176,141,87,.4);
+    overflow:hidden;
+  }
+  .timer-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--bamboo), var(--gold), var(--vermilion));
+    width:100%;
+    transition:width 1s linear;
+  }
+  .timer-num{
+    text-align:center;
+    font-size:12px;
+    color:var(--gold);
+    margin-top:4px;
+    letter-spacing:2px;
+  }
+
+  .question-panel{
+    background:
+      linear-gradient(180deg, rgba(236,227,206,.96), rgba(221,208,176,.96));
+    color:var(--ink);
+    border-radius:6px;
+    padding:22px 20px;
+    text-align:center;
+    position:relative;
+    border:1px solid rgba(0,0,0,.15);
+  }
+  .meaning{
+    font-family:'Noto Serif TC', serif;
+    font-size:22px;
+    font-weight:700;
+    color:var(--vermilion-dark);
+    margin-bottom:4px;
+  }
+  .meaning-hint{
+    font-size:12px;
+    color:#6b5e46;
+    margin-bottom:14px;
+    letter-spacing:1px;
+  }
+  .word-row{
+    display:flex;
+    justify-content:center;
+    gap:6px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+    min-height:52px;
+  }
+  .letter-box{
+    width:38px; height:46px;
+    border-bottom:3px solid var(--vermilion-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Noto Serif TC', serif;
+    font-size:24px;
+    font-weight:700;
+    text-transform:uppercase;
+    background:rgba(255,255,255,.35);
+    border-radius:4px 4px 0 0;
+  }
+  .letter-box.blank{
+    cursor:pointer;
+    background:rgba(178,58,46,.08);
+  }
+  .letter-box.blank.filled{
+    background:rgba(92,122,92,.18);
+    border-bottom-color:var(--bamboo);
+  }
+  .letter-box.blank.reveal-correct{
+    background:rgba(92,122,92,.25);
+    border-bottom-color:var(--bamboo);
+    color:var(--bamboo);
+  }
+  .letter-box.blank.reveal-wrong{
+    background:rgba(178,58,46,.16);
+    border-bottom-color:var(--vermilion-dark);
+    color:var(--vermilion-dark);
+  }
+  .answer-reveal{
+    margin-top:10px;
+    font-size:14px;
+    font-family:'Noto Serif TC', serif;
+    color:var(--vermilion-dark);
+    font-weight:700;
+    letter-spacing:1px;
+  }
+  .bank{
+    display:flex; justify-content:center; gap:8px; flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .bank-letter{
+    width:38px; height:38px;
+    border-radius:50%;
+    border:2px solid var(--vermilion-dark);
+    background:var(--paper);
+    color:var(--vermilion-dark);
+    font-family:'Noto Serif TC', serif;
+    font-weight:700; font-size:17px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .bank-letter:hover{ transform:translateY(-3px) scale(1.05); background:#f6ead0; }
+  .bank-letter.used{ visibility:hidden; }
+
+  .actions-row{
+    display:flex; justify-content:center; gap:10px;
+  }
+  .btn{
+    font-family:'Noto Serif TC', serif;
+    font-weight:700;
+    letter-spacing:2px;
+    padding:10px 18px;
+    border-radius:6px;
+    border:1px solid var(--gold);
+    cursor:pointer;
+    font-size:14px;
+    background:var(--ink);
+    color:var(--paper);
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 6px 14px rgba(0,0,0,.4); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none; box-shadow:none;}
+  .btn.attack{ background:var(--vermilion); border-color:var(--vermilion-dark); }
+  .btn.heal{ background:var(--indigo); border-color:#1c313d; }
+  .btn.primary{ background:var(--vermilion-dark); }
+
+  .log{
+    margin-top:14px;
+    text-align:center;
+    font-size:13px;
+    min-height:20px;
+    color:var(--gold);
+    letter-spacing:1px;
+  }
+
+  .seal{
+    position:absolute;
+    top:14px; right:14px;
+    width:64px; height:64px;
+    border:4px solid var(--vermilion);
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--vermilion);
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:26px;
+    transform:scale(0) rotate(-15deg);
+    opacity:0;
+    pointer-events:none;
+  }
+  .seal.show{
+    animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) forwards;
+  }
+  @keyframes stampIn{
+    0%{ transform:scale(2.4) rotate(-15deg); opacity:0; }
+    60%{ transform:scale(.9) rotate(-15deg); opacity:1; }
+    100%{ transform:scale(1) rotate(-15deg); opacity:1; }
+  }
+
+  .slash{
+    position:absolute; inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    border-radius:6px;
+  }
+  .slash::before{
+    content:"";
+    position:absolute;
+    top:50%; left:-20%;
+    width:140%; height:6px;
+    background:linear-gradient(90deg, transparent, var(--ink), transparent);
+    transform:translateY(-50%) rotate(-8deg) scaleX(0);
+    transform-origin:left center;
+    opacity:0;
+  }
+  .slash.show::before{
+    animation:slashCut .35s ease-out forwards;
+  }
+  @keyframes slashCut{
+    0%{ transform:translateY(-50%) rotate(-8deg) scaleX(0); opacity:1; }
+    100%{ transform:translateY(-50%) rotate(-8deg) scaleX(1); opacity:0; }
+  }
+
+  .end-screen{
+    text-align:center;
+    padding:30px 10px;
+  }
+  .end-title{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:40px;
+    margin-bottom:10px;
+  }
+  .end-title.win{ color:var(--bamboo); }
+  .end-title.lose{ color:var(--vermilion); }
+  .end-sub{ color:var(--gold); font-size:14px; margin-bottom:20px; letter-spacing:1px;}
+
+  .shake{ animation:shakeAnim .4s; }
+  @keyframes shakeAnim{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(8px); }
+    60%{ transform:translateX(-5px); }
+    80%{ transform:translateX(5px); }
+  }
+
+  .lib-btn-wrap{
+    text-align:center;
+    margin-bottom:10px;
+  }
+  .lib-btn{
+    font-family:'Noto Serif TC', serif;
+    font-size:12px;
+    letter-spacing:2px;
+    background:rgba(0,0,0,.3);
+    color:var(--gold);
+    border:1px solid var(--gold);
+    border-radius:20px;
+    padding:6px 16px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .lib-btn:hover{ background:rgba(176,141,87,.15); }
+  .word-count{
+    font-size:11px;
+    color:rgba(236,227,206,.6);
+    margin-left:8px;
+    letter-spacing:0;
+  }
+
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,.65);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:16px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal-box{
+    width:100%; max-width:460px;
+    background:linear-gradient(180deg, var(--paper), var(--paper-dark));
+    color:var(--ink);
+    border-radius:8px;
+    border:1px solid var(--gold);
+    padding:22px 20px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+    max-height:88vh;
+    overflow-y:auto;
+  }
+  .modal-title{
+    font-family:'Ma Shan Zheng', cursive;
+    font-size:26px;
+    color:var(--vermilion-dark);
+    margin:0 0 8px;
+    text-align:center;
+  }
+  .modal-desc{
+    font-size:12.5px;
+    line-height:1.7;
+    color:#5a4d38;
+    background:rgba(0,0,0,.05);
+    border-left:3px solid var(--vermilion);
+    padding:8px 10px;
+    border-radius:4px;
+    margin-bottom:14px;
+  }
+  .modal-desc b{ color:var(--vermilion-dark); }
+  .file-drop{
+    border:2px dashed var(--gold);
+    border-radius:6px;
+    padding:18px;
+    text-align:center;
+    font-size:13px;
+    color:#6b5e46;
+    margin-bottom:12px;
+    background:rgba(255,255,255,.3);
+  }
+  .file-drop input{ margin-top:8px; font-size:12px; }
+  .modal-status{
+    font-size:12.5px;
+    min-height:18px;
+    margin-bottom:12px;
+    color:var(--indigo);
+    line-height:1.6;
+    white-space:pre-line;
+  }
+  .modal-status.error{ color:var(--vermilion-dark); }
+  .modal-actions{
+    display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  }
+  .modal-actions .btn{ font-size:12.5px; padding:8px 14px; }
+  .modal-close{
+    position:sticky; top:0;
+    float:right;
+    background:none; border:none;
+    font-size:18px; color:#6b5e46;
+    cursor:pointer;
+  }
+
+  @media (max-width:520px){
+    .title{ font-size:32px; }
+    .letter-box{ width:30px; height:38px; font-size:19px; }
+    .bank-letter{ width:34px; height:34px; font-size:15px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="title-wrap">
+    <h1 class="title">詞戰江湖</h1>
+    <div class="subtitle">武 林 拼 字 對 決 ・ B 2 F I R S T 詞 庫</div>
+  </div>
+
+  <div class="lib-btn-wrap">
+    <button class="lib-btn" id="btnOpenLib">📖 詞庫管理・匯入 Excel</button>
+    <span class="word-count" id="wordCountLabel"></span>
+  </div>
+
+  <div class="modal-overlay" id="libModal">
+    <div class="modal-box">
+      <button class="modal-close" id="btnCloseLib">✕</button>
+      <h2 class="modal-title">擴充詞庫</h2>
+      <div class="modal-desc">
+        上傳 <b>.xlsx / .xls</b> 檔案即可擴充題庫。格式：<br>
+        第一欄＝<b>英文單字</b>（只能是英文字母），第二欄＝<b>中文意思</b>。<br>
+        可加第一列標題（例如「單字 / 意思」），系統會自動略過。若單字已存在，會用新上傳的意思覆蓋原本翻譯。
+      </div>
+      <div class="file-drop">
+        選擇 Excel 檔案：
+        <br>
+        <input type="file" id="fileInput" accept=".xlsx,.xls">
+      </div>
+      <div class="modal-status" id="modalStatus"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btnDownloadTemplate" style="background:var(--indigo);border-color:#1c313d;">下載範例格式</button>
+        <button class="btn" id="btnClearCustom" style="background:var(--vermilion);border-color:var(--vermilion-dark);">清除自訂詞庫</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="seal" id="seal">中!</div>
+    <div class="slash" id="slash"></div>
+
+    <div id="battleView">
+      <div class="fighters">
+        <div class="fighter">
+          <div class="fighter-name"><span class="avatar">🗡️</span>俠客・你</div>
+          <div class="hp-label">氣血</div>
+          <div class="hp-bar-track"><div class="hp-bar-fill" id="playerHpFill" style="width:100%"></div></div>
+          <div class="qi-label">真氣：<span id="qiCount">0</span></div>
+          <div class="qi-dots" id="qiDots"></div>
+        </div>
+        <div class="fighter enemy">
+          <div class="fighter-name">山賊魁首<span class="avatar">🥷</span></div>
+          <div class="hp-label">氣血</div>
+          <div class="hp-bar-track"><div class="hp-bar-fill" id="enemyHpFill" style="width:100%"></div></div>
+          <div class="qi-label">怒氣：<span id="wrongCount">0</span> 錯</div>
+        </div>
+      </div>
+
+      <div class="timer-wrap">
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="timer-num" id="timerNum">30 秒</div>
+      </div>
+
+      <div class="question-panel">
+        <div class="meaning" id="meaningText">—</div>
+        <div class="meaning-hint">請選字填入下方詞語空格</div>
+        <div class="word-row" id="wordRow"></div>
+        <div class="bank" id="bank"></div>
+        <div class="actions-row" id="actionRow" style="display:none;">
+          <button class="btn attack" id="btnAttack">運勁攻擊</button>
+          <button class="btn heal" id="btnHeal">凝神回氣</button>
+        </div>
+        <div class="log" id="log"></div>
+        <div class="answer-reveal" id="answerReveal"></div>
+      </div>
+    </div>
+
+    <div id="endView" style="display:none;" class="end-screen">
+      <div class="end-title" id="endTitle">勝</div>
+      <div class="end-sub" id="endSub"></div>
+      <button class="btn primary" id="btnRestart">重新對決</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_WORDS = [
+["ambitious","有雄心的"],
+["anxious","焦慮的"],
+["arrogant","傲慢的"],
+["attentive","專注的"],
+["bold","大膽的"],
+["brave","勇敢的"],
+["calm","冷靜的"],
+["careless","粗心的"],
+["cautious","謹慎的"],
+["cheerful","開朗的"],
+["clumsy","笨拙的"],
+["confident","自信的"],
+["considerate","體貼的"],
+["cowardly","懦弱的"],
+["cruel","殘忍的"],
+["curious","好奇的"],
+["decisive","果斷的"],
+["determined","堅定的"],
+["diligent","勤奮的"],
+["disciplined","有紀律的"],
+["dishonest","不誠實的"],
+["eager","渴望的"],
+["easygoing","隨和的"],
+["embarrassed","尷尬的"],
+["energetic","精力充沛的"],
+["enthusiastic","熱情的"],
+["envious","嫉妒的"],
+["fair","公平的"],
+["faithful","忠實的"],
+["flexible","靈活的"],
+["forgetful","健忘的"],
+["frank","坦率的"],
+["friendly","友善的"],
+["frustrated","沮喪的"],
+["generous","慷慨的"],
+["genuine","真誠的"],
+["gloomy","陰鬱的"],
+["grateful","感激的"],
+["greedy","貪婪的"],
+["hardworking","勤勞的"],
+["honest","誠實的"],
+["humble","謙虛的"],
+["impatient","不耐煩的"],
+["impulsive","衝動的"],
+["independent","獨立的"],
+["indifferent","冷漠的"],
+["insecure","缺乏安全感的"],
+["intelligent","聰明的"],
+["jealous","忌妒的"],
+["kind","親切的"],
+["lazy","懶惰的"],
+["lively","活潑的"],
+["lonely","孤單的"],
+["loyal","忠誠的"],
+["mature","成熟的"],
+["modest","謙遜的"],
+["moody","情緒化的"],
+["naive","天真的"],
+["nervous","緊張的"],
+["obedient","順從的"],
+["observant","善於觀察的"],
+["optimistic","樂觀的"],
+["outgoing","外向的"],
+["passionate","有熱忱的"],
+["patient","有耐心的"],
+["persistent","堅持不懈的"],
+["pessimistic","悲觀的"],
+["polite","有禮貌的"],
+["proud","驕傲的"],
+["punctual","準時的"],
+["rational","理性的"],
+["reliable","可靠的"],
+["reserved","內斂的"],
+["resourceful","足智多謀的"],
+["respectful","尊重人的"],
+["responsible","負責任的"],
+["rude","無禮的"],
+["sensible","明智的"],
+["sensitive","敏感的"],
+["serious","嚴肅的"],
+["shy","害羞的"],
+["sincere","真摯的"],
+["skeptical","懷疑的"],
+["sociable","善交際的"],
+["stubborn","固執的"],
+["sympathetic","有同情心的"],
+["talkative","健談的"],
+["tactful","圓融的"],
+["thoughtful","體貼周到的"],
+["timid","膽怯的"],
+["tolerant","寬容的"],
+["touchy","易怒的"],
+["trustworthy","值得信賴的"],
+["vain","虛榮的"],
+["vulnerable","脆弱的"],
+["wise","有智慧的"],
+["witty","風趣的"],
+["selfish","自私的"],
+["humorous","幽默的"],
+["charming","有魅力的"],
+["admit","承認"],
+["advise","勸告"],
+["agree","同意"],
+["announce","宣布"],
+["apologize","道歉"],
+["argue","爭論"],
+["assume","假設"],
+["assure","向…保證"],
+["claim","聲稱"],
+["comment","評論"],
+["communicate","溝通"],
+["complain","抱怨"],
+["confess","坦白"],
+["confirm","確認"],
+["contradict","反駁"],
+["convince","說服"],
+["criticize","批評"],
+["debate","辯論"],
+["declare","宣告"],
+["deny","否認"],
+["describe","描述"],
+["discuss","討論"],
+["emphasize","強調"],
+["encourage","鼓勵"],
+["explain","解釋"],
+["express","表達"],
+["hint","暗示"],
+["imply","暗指"],
+["inform","通知"],
+["insist","堅持主張"],
+["interrupt","打斷"],
+["invite","邀請"],
+["mention","提及"],
+["mumble","咕噥地說"],
+["murmur","低聲說"],
+["negotiate","談判"],
+["notify","通知"],
+["object","反對"],
+["persuade","說服"],
+["praise","讚美"],
+["predict","預測"],
+["promise","承諾"],
+["propose","提議"],
+["protest","抗議"],
+["quote","引述"],
+["recommend","推薦"],
+["refuse","拒絕"],
+["reject","駁回"],
+["remark","評論"],
+["reply","回覆"],
+["report","報告"],
+["request","請求"],
+["respond","回應"],
+["reveal","透露"],
+["state","陳述"],
+["stress","強調"],
+["suggest","建議"],
+["summarize","總結"],
+["threaten","威脅"],
+["translate","翻譯"],
+["warn","警告"],
+["whisper","低語"],
+["accuse","指控"],
+["acknowledge","承認、致謝"],
+["advocate","主張、提倡"],
+["boast","吹噓"],
+["clarify","釐清"],
+["console","安慰"],
+["convey","傳達"],
+["dictate","口述、支配"],
+["dispute","爭執"],
+["exaggerate","誇大"],
+["flatter","奉承"],
+["forbid","禁止"],
+["greet","問候"],
+["lecture","講課、訓斥"],
+["nag","嘮叨"],
+["plead","懇求"],
+["preach","說教"],
+["pronounce","發音"],
+["question","質疑"],
+["recite","背誦"],
+["scold","責罵"],
+["sigh","嘆氣"],
+["stammer","結巴地說"],
+["swear","發誓"],
+["testify","作證"],
+["urge","力勸"],
+["vow","誓言"],
+["yell","大喊"],
+["chat","閒聊"],
+["gossip","說閒話"],
+["apply","申請"],
+["appoint","任命"],
+["budget","預算"],
+["career","職涯"],
+["client","客戶"],
+["colleague","同事"],
+["commute","通勤"],
+["company","公司"],
+["contract","合約"],
+["corporation","公司、企業"],
+["deadline","截止期限"],
+["delegate","委派"],
+["department","部門"],
+["dismiss","解僱"],
+["earn","賺取"],
+["economy","經濟"],
+["employ","僱用"],
+["employee","員工"],
+["employer","雇主"],
+["enterprise","企業"],
+["executive","高階主管"],
+["factory","工廠"],
+["finance","財務"],
+["firm","公司"],
+["freelance","自由接案的"],
+["hire","僱用"],
+["income","收入"],
+["industry","產業"],
+["interview","面試"],
+["invest","投資"],
+["invoice","發票"],
+["manager","經理"],
+["manufacture","製造"],
+["market","市場"],
+["merger","合併"],
+["occupation","職業"],
+["office","辦公室"],
+["operate","營運"],
+["organization","組織"],
+["outsource","委外"],
+["overtime","加班"],
+["partnership","合夥關係"],
+["payroll","薪資名冊"],
+["pension","退休金"],
+["performance","績效"],
+["position","職位"],
+["productivity","生產力"],
+["profit","利潤"],
+["project","專案"],
+["promotion","升遷"],
+["qualification","資格"],
+["quit","辭職"],
+["recruit","招募"],
+["resign","辭職"],
+["resource","資源"],
+["retire","退休"],
+["revenue","營收"],
+["salary","薪水"],
+["schedule","時程表"],
+["shareholder","股東"],
+["shift","輪班"],
+["skill","技能"],
+["staff","員工"],
+["strategy","策略"],
+["strike","罷工"],
+["supervisor","主管"],
+["supply","供應"],
+["target","目標"],
+["task","任務"],
+["tax","稅"],
+["teamwork","團隊合作"],
+["trade","貿易"],
+["training","訓練"],
+["transaction","交易"],
+["union","工會"],
+["vacancy","職缺"],
+["wage","工資"],
+["warehouse","倉庫"],
+["workforce","勞動力"],
+["workload","工作量"],
+["accountant","會計師"],
+["applicant","申請人"],
+["apprentice","學徒"],
+["bonus","獎金"],
+["candidate","候選人"],
+["commerce","商業"],
+["commission","佣金"],
+["competitor","競爭對手"],
+["consultant","顧問"],
+["customer","顧客"],
+["demand","需求"],
+["entrepreneur","創業家"],
+["expense","費用"],
+["export","出口"],
+["import","進口"],
+["inflation","通貨膨脹"],
+["insurance","保險"],
+["inventory","庫存"],
+["loan","貸款"],
+["logo","商標"],
+["monopoly","壟斷"],
+["negotiation","談判"],
+["academic","學術的"],
+["achieve","達成"],
+["analyze","分析"],
+["assess","評估"],
+["assignment","作業"],
+["attend","出席"],
+["campus","校園"],
+["certificate","證書"],
+["classmate","同學"],
+["concentrate","專注"],
+["conclude","做出結論"],
+["coursework","課業"],
+["curriculum","課程"],
+["degree","學位"],
+["diploma","文憑"],
+["discipline","紀律、學科"],
+["dissertation","論文"],
+["educate","教育"],
+["enroll","註冊"],
+["essay","論文、短文"],
+["evaluate","評鑑"],
+["examine","檢查、考核"],
+["faculty","教職員、學院"],
+["graduate","畢業"],
+["grant","補助金"],
+["homework","家庭作業"],
+["institute","機構、學院"],
+["instruct","指導"],
+["knowledge","知識"],
+["literacy","識字能力"],
+["literate","有讀寫能力的"],
+["major","主修"],
+["memorize","背誦"],
+["mentor","導師"],
+["module","課程單元"],
+["motivate","激勵"],
+["participate","參與"],
+["plagiarism","抄襲"],
+["practical","實用的"],
+["professor","教授"],
+["proficient","熟練的"],
+["qualify","取得資格"],
+["quiz","小考"],
+["research","研究"],
+["revise","複習、修訂"],
+["scholarship","獎學金"],
+["semester","學期"],
+["seminar","研討會"],
+["skillful","有技巧的"],
+["submit","繳交"],
+["subject","科目"],
+["syllabus","課程大綱"],
+["term","學期、術語"],
+["thesis","論文"],
+["tuition","學費"],
+["tutor","家教"],
+["undergraduate","大學生"],
+["vocabulary","詞彙"],
+["withdraw","撤回、退出"],
+["academy","學院"],
+["alumnus","校友"],
+["aptitude","資質"],
+["assessment","評估"],
+["bachelor","學士"],
+["brainstorm","腦力激盪"],
+["comprehend","理解"],
+["comprehension","理解力"],
+["cram","臨時抱佛腳"],
+["define","定義"],
+["demonstrate","示範、證明"],
+["develop","發展"],
+["diagram","圖表"],
+["elaborate","詳細說明"],
+["elementary","初階的"],
+["enrollment","註冊人數"],
+["exam","考試"],
+["expertise","專門知識"],
+["fluent","流利的"],
+["gpa","學業平均成績"],
+["grade","成績"],
+["illustrate","說明、圖解"],
+["improve","改善"],
+["inspire","啟發"],
+["intellect","智力"],
+["interpret","詮釋"],
+["junior","低年級的"],
+["kindergarten","幼稚園"],
+["lecturer","講師"],
+["atmosphere","大氣、氛圍"],
+["biodegradable","可生物分解的"],
+["biodiversity","生物多樣性"],
+["carbon","碳"],
+["climate","氣候"],
+["coastline","海岸線"],
+["conservation","保育"],
+["contamination","污染"],
+["deforestation","森林砍伐"],
+["desert","沙漠"],
+["disaster","災難"],
+["drought","乾旱"],
+["earthquake","地震"],
+["ecosystem","生態系統"],
+["emission","排放"],
+["endangered","瀕危的"],
+["energy","能源"],
+["erosion","侵蝕"],
+["extinct","絕種的"],
+["famine","飢荒"],
+["flood","洪水"],
+["forest","森林"],
+["fossil","化石"],
+["fuel","燃料"],
+["glacier","冰河"],
+["greenhouse","溫室"],
+["habitat","棲息地"],
+["hazard","危害"],
+["hurricane","颶風"],
+["landfill","垃圾掩埋場"],
+["landscape","地景"],
+["mineral","礦物"],
+["organic","有機的"],
+["ozone","臭氧"],
+["pesticide","農藥"],
+["pollution","污染"],
+["rainfall","降雨量"],
+["recycle","回收"],
+["renewable","可再生的"],
+["reserve","保護區"],
+["rural","鄉村的"],
+["sewage","污水"],
+["species","物種"],
+["sustainable","永續的"],
+["temperature","溫度"],
+["terrain","地形"],
+["tide","潮汐"],
+["toxic","有毒的"],
+["tropical","熱帶的"],
+["urban","都市的"],
+["vegetation","植被"],
+["volcano","火山"],
+["waste","廢棄物"],
+["wildlife","野生動物"],
+["agriculture","農業"],
+["arid","乾旱的"],
+["barren","貧瘠的"],
+["cliff","懸崖"],
+["conserve","保育"],
+["continent","大陸"],
+["current","水流、氣流"],
+["cyclone","氣旋"],
+["ecology","生態學"],
+["exhaust","廢氣"],
+["fertile","肥沃的"],
+["fertilizer","肥料"],
+["flora","植物群"],
+["fumes","煙霧"],
+["geography","地理學"],
+["gravity","重力"],
+["harvest","收成"],
+["humidity","濕度"],
+["irrigation","灌溉"],
+["marine","海洋的"],
+["meadow","草地"],
+["moisture","濕氣"],
+["nutrient","營養素"],
+["oxygen","氧氣"],
+["peninsula","半島"],
+["plateau","高原"],
+["pollutant","污染物"],
+["preserve","保存、保護"],
+["rainforest","雨林"],
+["ridge","山脊"],
+["sanctuary","保護區、庇護所"],
+["scarcity","匱乏"],
+["shore","岸邊"],
+["slope","斜坡"],
+["soil","土壤"],
+["storm","暴風雨"],
+["summit","山頂、高峰會"],
+["tornado","龍捲風"],
+["valley","山谷"],
+["wetland","濕地"],
+["algorithm","演算法"],
+["app","應用程式"],
+["automate","自動化"],
+["bandwidth","頻寬"],
+["battery","電池"],
+["browser","瀏覽器"],
+["chip","晶片"],
+["circuit","電路"],
+["code","程式碼"],
+["compatible","相容的"],
+["configure","設定"],
+["connectivity","連接性"],
+["cyber","網路的"],
+["data","資料"],
+["database","資料庫"],
+["device","裝置"],
+["digital","數位的"],
+["download","下載"],
+["electronic","電子的"],
+["encrypt","加密"],
+["engine","引擎"],
+["file","檔案"],
+["firmware","韌體"],
+["gadget","小裝置"],
+["hack","駭入"],
+["hardware","硬體"],
+["innovation","創新"],
+["install","安裝"],
+["interface","介面"],
+["internet","網際網路"],
+["invention","發明"],
+["keyboard","鍵盤"],
+["laboratory","實驗室"],
+["laptop","筆記型電腦"],
+["launch","推出"],
+["malware","惡意軟體"],
+["mechanism","機制"],
+["memory","記憶體"],
+["microscope","顯微鏡"],
+["mobile","行動的"],
+["network","網路"],
+["online","線上的"],
+["password","密碼"],
+["platform","平台"],
+["processor","處理器"],
+["program","程式"],
+["robot","機器人"],
+["router","路由器"],
+["satellite","衛星"],
+["scan","掃描"],
+["screen","螢幕"],
+["server","伺服器"],
+["simulate","模擬"],
+["software","軟體"],
+["storage","儲存空間"],
+["stream","串流"],
+["tablet","平板電腦"],
+["technology","科技"],
+["terminal","終端機"],
+["upgrade","升級"],
+["upload","上傳"],
+["username","使用者名稱"],
+["virtual","虛擬的"],
+["virus","病毒"],
+["wireless","無線的"],
+["automation","自動化"],
+["biotechnology","生物科技"],
+["breakthrough","突破"],
+["calculate","計算"],
+["chemical","化學物質"],
+["clone","複製"],
+["discover","發現"],
+["experiment","實驗"],
+["formula","公式"],
+["genetic","基因的"],
+["hypothesis","假說"],
+["invent","發明"],
+["microchip","微晶片"],
+["molecule","分子"],
+["nuclear","核能的"],
+["particle","粒子"],
+["physics","物理學"],
+["prototype","原型"],
+["radiation","輻射"],
+["researcher","研究員"],
+["telescope","望遠鏡"],
+["theory","理論"],
+["innovative","創新的"],
+["ache","疼痛"],
+["allergy","過敏"],
+["ambulance","救護車"],
+["antibiotic","抗生素"],
+["appetite","食慾"],
+["bacteria","細菌"],
+["bandage","繃帶"],
+["blood","血液"],
+["cardiac","心臟的"],
+["chronic","慢性的"],
+["clinic","診所"],
+["cure","治癒"],
+["diagnose","診斷"],
+["diet","飲食"],
+["digest","消化"],
+["disease","疾病"],
+["dose","劑量"],
+["epidemic","流行病"],
+["exercise","運動"],
+["fatigue","疲勞"],
+["fever","發燒"],
+["fitness","體適能"],
+["fracture","骨折"],
+["germ","細菌"],
+["healthy","健康的"],
+["hospital","醫院"],
+["hygiene","衛生"],
+["illness","疾病"],
+["immune","免疫的"],
+["infection","感染"],
+["injury","受傷"],
+["insomnia","失眠"],
+["medicine","藥、醫學"],
+["mental","心理的"],
+["metabolism","新陳代謝"],
+["nausea","噁心感"],
+["nurse","護士"],
+["nutrition","營養"],
+["obesity","肥胖"],
+["operation","手術"],
+["pain","疼痛"],
+["paramedic","醫護人員"],
+["pharmacy","藥局"],
+["physician","醫師"],
+["physiotherapy","物理治療"],
+["prescription","處方箋"],
+["recover","康復"],
+["rehabilitation","復健"],
+["remedy","療法"],
+["scar","疤痕"],
+["sneeze","打噴嚏"],
+["strain","拉傷"],
+["surgeon","外科醫生"],
+["surgery","手術"],
+["symptom","症狀"],
+["syringe","針筒"],
+["therapy","治療"],
+["tissue","組織"],
+["transplant","移植"],
+["treatment","治療"],
+["vaccine","疫苗"],
+["vitamin","維他命"],
+["ward","病房"],
+["wound","傷口"],
+["allergic","過敏的"],
+["anaemia","貧血"],
+["antiseptic","消毒的"],
+["bruise","瘀傷"],
+["cardiovascular","心血管的"],
+["cholesterol","膽固醇"],
+["cough","咳嗽"],
+["diabetes","糖尿病"],
+["diagnosis","診斷結果"],
+["disability","身心障礙"],
+["dizzy","頭暈的"],
+["faint","昏倒"],
+["gene","基因"],
+["heartbeat","心跳"],
+["immunity","免疫力"],
+["infectious","傳染性的"],
+["inflammation","發炎"],
+["injection","注射"],
+["insulin","胰島素"],
+["muscle","肌肉"],
+["obese","肥胖的"],
+["organ","器官"],
+["pandemic","大流行病"],
+["paralysis","癱瘓"],
+["pulse","脈搏"],
+["respiratory","呼吸的"],
+["skeleton","骨骼"],
+["sprain","扭傷"],
+["stitches","縫合"],
+["therapist","治療師"],
+["relapse","復發"],
+["airport","機場"],
+["arrival","抵達"],
+["baggage","行李"],
+["boarding","登機"],
+["boulevard","大道"],
+["brochure","小冊子"],
+["cabin","機艙、小屋"],
+["cancellation","取消"],
+["carriage","車廂"],
+["checkpoint","檢查哨"],
+["compass","羅盤"],
+["congestion","壅塞"],
+["customs","海關"],
+["delay","延誤"],
+["departure","出發"],
+["destination","目的地"],
+["detour","繞道"],
+["expedition","遠征"],
+["ferry","渡輪"],
+["flight","航班"],
+["fare","票價"],
+["freight","貨運"],
+["gateway","門戶"],
+["guide","導遊"],
+["harbor","港口"],
+["highway","高速公路"],
+["hitchhike","搭便車"],
+["immigration","移民、入境審查"],
+["itinerary","行程"],
+["journey","旅程"],
+["junction","交叉路口"],
+["landmark","地標"],
+["layover","轉機停留"],
+["luggage","行李"],
+["navigate","導航"],
+["overseas","海外的"],
+["passenger","乘客"],
+["passport","護照"],
+["pedestrian","行人"],
+["pier","碼頭"],
+["port","港口"],
+["railway","鐵路"],
+["reservation","預訂"],
+["resort","度假村"],
+["route","路線"],
+["runway","跑道"],
+["scenery","風景"],
+["sightseeing","觀光"],
+["souvenir","紀念品"],
+["ticket","票"],
+["timetable","時刻表"],
+["tourism","觀光業"],
+["tourist","觀光客"],
+["traffic","交通"],
+["trail","小徑"],
+["transit","轉運"],
+["transport","運輸"],
+["traveler","旅行者"],
+["trek","長途跋涉"],
+["turbulence","亂流"],
+["vehicle","車輛"],
+["visa","簽證"],
+["voyage","航行"],
+["accommodation","住宿"],
+["aisle","走道"],
+["backpacker","背包客"],
+["charter","包租"],
+["cruise","郵輪旅行"],
+["embark","登船、著手"],
+["excursion","短程旅行"],
+["explore","探索"],
+["hostel","青年旅館"],
+["inbound","入境的"],
+["lounge","候機室、休息室"],
+["mileage","里程數"],
+["nomad","遊牧民族"],
+["outbound","出境的"],
+["pilgrimage","朝聖"],
+["rickshaw","人力車"],
+["sail","航行"],
+["shuttle","接駁車"],
+["stopover","中途停留"],
+["subway","地鐵"],
+["toll","過路費"],
+["tram","電車"],
+["transfer","轉乘"],
+["wharf","碼頭"],
+["authority","權力機關"],
+["ballot","選票"],
+["bribery","賄賂"],
+["bureaucracy","官僚體制"],
+["campaign","競選活動"],
+["citizen","公民"],
+["civic","公民的"],
+["committee","委員會"],
+["constitution","憲法"],
+["corruption","貪腐"],
+["council","議會"],
+["court","法庭"],
+["crime","犯罪"],
+["criminal","罪犯"],
+["democracy","民主"],
+["discrimination","歧視"],
+["diplomat","外交官"],
+["election","選舉"],
+["embassy","大使館"],
+["equality","平等"],
+["ethics","倫理"],
+["evidence","證據"],
+["government","政府"],
+["identity","身分"],
+["ideology","意識形態"],
+["immigrant","移民"],
+["inequality","不平等"],
+["injustice","不公不義"],
+["jury","陪審團"],
+["justice","正義"],
+["law","法律"],
+["lawsuit","訴訟"],
+["legislation","立法"],
+["liberty","自由"],
+["minister","部長"],
+["minority","少數族群"],
+["parliament","國會"],
+["policy","政策"],
+["politician","政治人物"],
+["poverty","貧窮"],
+["prejudice","偏見"],
+["president","總統"],
+["refugee","難民"],
+["regulation","法規"],
+["represent","代表"],
+["revolution","革命"],
+["rights","權利"],
+["ruling","裁決"],
+["sanction","制裁"],
+["senate","參議院"],
+["society","社會"],
+["sovereignty","主權"],
+["statute","法規、法令"],
+["testimony","證詞"],
+["treaty","條約"],
+["tribunal","法庭、仲裁庭"],
+["vote","投票"],
+["welfare","福利"],
+["witness","目擊者"],
+["activist","社運人士"],
+["amendment","修正案"],
+["appeal","上訴"],
+["arrest","逮捕"],
+["assembly","集會"],
+["bill","法案"],
+["civil","民事的、公民的"],
+["conflict","衝突"],
+["conspiracy","陰謀"],
+["constituency","選區"],
+["convict","定罪"],
+["corrupt","貪腐的"],
+["coup","政變"],
+["custody","監護權、拘留"],
+["defendant","被告"],
+["detain","拘留"],
+["discriminate","歧視"],
+["dissent","異議"],
+["extradite","引渡"],
+["federal","聯邦的"],
+["felony","重罪"],
+["fraud","詐欺"],
+["governance","治理"],
+["illegal","非法的"],
+["imprison","監禁"],
+["indict","起訴"],
+["judge","法官"],
+["jurisdiction","管轄權"],
+["legislature","立法機關"],
+["lobby","遊說"],
+["mandate","授權、任期"],
+["verdict","裁決"],
+["abandon","拋棄"],
+["absorb","吸收"],
+["abstract","抽象的"],
+["accelerate","加速"],
+["accompany","陪伴"],
+["accumulate","累積"],
+["acquire","獲得"],
+["adapt","適應"],
+["adequate","足夠的"],
+["adjust","調整"],
+["adopt","採用、收養"],
+["advance","前進、進步"],
+["affect","影響"],
+["alter","改變"],
+["ambiguous","模稜兩可的"],
+["anticipate","預期"],
+["apparent","明顯的"],
+["arbitrary","任意的"],
+["arise","出現、產生"],
+["arrange","安排"],
+["aspire","渴望、立志"],
+["assemble","組裝、集合"],
+["assert","斷言"],
+["assign","分派"],
+["attain","達到"],
+["attribute","歸因於"],
+["authentic","真正的"],
+["await","等待"],
+["balance","平衡"],
+["beneficial","有益的"],
+["bias","偏見"],
+["cease","停止"],
+["coincide","巧合、同時發生"],
+["collapse","倒塌、崩潰"],
+["compensate","補償"],
+["compile","彙編"],
+["comprehensive","全面的"],
+["conceal","隱藏"],
+["concise","簡潔的"],
+["conduct","進行"],
+["confine","限制"],
+["conform","遵從"],
+["consequence","後果"],
+["consistent","一致的"],
+["constant","持續不變的"],
+["constrain","限制"],
+["construct","建構"],
+["consult","諮詢"],
+["consume","消耗"],
+["contemporary","當代的"],
+["contrary","相反的"],
+["contrast","對比"],
+["convert","轉換"],
+["cope","應付"],
+["correspond","符合、通信"],
+["crucial","關鍵的"],
+["cultivate","培養"],
+["deduce","推斷"],
+["deteriorate","惡化"],
+["devote","奉獻"],
+["differentiate","區別"],
+["diminish","減少"],
+["disclose","揭露"],
+["discourage","使氣餒"],
+["display","展示"],
+["dispose","處置"],
+["distinct","不同的、明顯的"],
+["distort","扭曲"],
+["diverse","多樣的"],
+["dominate","支配"],
+["drastic","激烈的"],
+["duration","持續時間"],
+["dwell","居住、細想"],
+["eliminate","消除"],
+["emerge","浮現"],
+["enable","使能夠"],
+["endure","忍受"],
+["enforce","執行、強制"],
+["enhance","提升"],
+["ensure","確保"],
+["equivalent","相等的"],
+["essential","必要的"],
+["eventual","最終的"],
+["evident","明顯的"],
+["evolve","演變"],
+["exceed","超過"],
+["excessive","過度的"],
+["exclude","排除"],
+["exert","施加"],
+["exploit","利用、剝削"],
+["expose","使暴露"],
+["extract","提取"],
+["facilitate","促進"],
+["feasible","可行的"],
+["fluctuate","波動"],
+["generate","產生"],
+["gradual","逐漸的"],
+["hesitate","猶豫"],
+["hinder","阻礙"],
+["identical","相同的"],
+["ignore","忽視"],
+["imitate","模仿"],
+["immense","巨大的"],
+["impose","強加"],
+["incline","傾向"],
+["indicate","顯示、指出"],
+["inevitable","不可避免的"],
+["infer","推斷"],
+["intense","強烈的"],
+["interact","互動"],
+["intervene","介入"],
+["isolate","隔離"],
+["justify","證明…正當"],
+["liberate","解放"],
+["magnify","放大"],
+["manipulate","操控"],
+["marginal","邊際的、輕微的"],
+["minimize","最小化"],
+["modify","修改"],
+["neglect","忽略"],
+["notion","概念"],
+["obscure","模糊的"],
+["obtain","獲得"],
+["occur","發生"],
+["outcome","結果"],
+["overcome","克服"],
+["overlook","忽視、俯瞰"],
+["perceive","感知"],
+["persist","堅持"],
+["plausible","看似合理的"],
+["precede","在…之前"],
+["precise","精確的"],
+["presume","假定"],
+["prevail","盛行"],
+["prior","先前的"],
+["proceed","進行"],
+["prominent","顯著的"],
+["prompt","促使、迅速的"],
+["prospect","前景"],
+["provoke","激起"],
+["random","隨機的"],
+["reinforce","強化"],
+["relevant","相關的"],
+["reluctant","不情願的"],
+["resemble","相似"],
+["resist","抵抗"],
+["restrict","限制"],
+["retain","保留"],
+["rigid","僵化的"],
+["scope","範圍"],
+["severe","嚴重的"],
+["simultaneous","同時發生的"],
+["sophisticated","精密的、老練的"],
+["spontaneous","自發的"],
+["stable","穩定的"],
+["substantial","相當多的"],
+["subtle","微妙的"],
+["sufficient","足夠的"],
+["tackle","處理、解決"],
+["temporary","暫時的"],
+["tend","傾向"],
+["thorough","徹底的"],
+["trigger","觸發"]
+];
+
+let customWordsMap = {};      // word -> meaning, from uploaded Excel
+let WORDS_ALL = BASE_WORDS.slice();
+
+function rebuildWordsAll(){
+  const map = {};
+  BASE_WORDS.forEach(([w,m])=> map[w] = m);
+  Object.keys(customWordsMap).forEach(w=> map[w] = customWordsMap[w]);
+  WORDS_ALL = Object.keys(map).map(w=> [w, map[w]]);
+}
+
+let deck = [];
+let current = null;
+let playerHP = 100, enemyHP = 100, maxHP = 100;
+let qi = 0;
+let wrongCount = 0;
+let timer = null, timeLeft = 30;
+const TIME_LIMIT = 30;
+let blanks = [];      // array of {index, letter, filled:false}
+let bankLetters = []; // {letter, used:false, el}
+let locked = false;
+
+const el = id => document.getElementById(id);
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function refillDeck(){
+  deck = shuffle(WORDS_ALL);
+}
+
+function updateHpBars(){
+  el('playerHpFill').style.width = Math.max(0,(playerHP/maxHP*100))+'%';
+  el('enemyHpFill').style.width = Math.max(0,(enemyHP/maxHP*100))+'%';
+}
+
+function updateQiDots(){
+  el('qiCount').textContent = qi;
+  const dots = el('qiDots');
+  dots.innerHTML = '';
+  for(let i=0;i<5;i++){
+    const d = document.createElement('div');
+    d.className = 'qi-dot' + (i < qi ? ' filled' : '');
+    dots.appendChild(d);
+  }
+}
+
+function log(msg){
+  el('log').textContent = msg;
+}
+
+function nextQuestion(){
+  if(playerHP<=0 || enemyHP<=0) return;
+  if(deck.length===0) refillDeck();
+  current = deck.pop();
+  const [word, meaning] = current;
+  el('meaningText').textContent = meaning;
+
+  blanks = [];
+  bankLetters = [];
+  const wordRow = el('wordRow');
+  wordRow.innerHTML = '';
+
+  const maskSet = new Set();
+  for(let i=0;i<word.length;i++){
+    if(i % 2 === 1) maskSet.add(i);
+  }
+  // ensure at least 1 blank
+  if(maskSet.size===0) maskSet.add(word.length-1);
+
+  for(let i=0;i<word.length;i++){
+    const box = document.createElement('div');
+    if(maskSet.has(i)){
+      box.className = 'letter-box blank';
+      box.dataset.index = i;
+      box.textContent = '';
+      box.addEventListener('click', ()=>onBlankClick(i));
+      blanks.push({index:i, letter:word[i], filled:false});
+    } else {
+      box.className = 'letter-box';
+      box.textContent = word[i];
+    }
+    wordRow.appendChild(box);
+  }
+
+  // build letter bank: correct letters + a couple distractors
+  const correctLetters = blanks.map(b=>b.letter);
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+  const distractors = [];
+  while(distractors.length < Math.min(3, 8)){
+    const r = alphabet[Math.floor(Math.random()*alphabet.length)];
+    if(!correctLetters.includes(r)) distractors.push(r);
+  }
+  const bankArr = shuffle([...correctLetters, ...distractors]);
+  const bankEl = el('bank');
+  bankEl.innerHTML = '';
+  bankArr.forEach((letter, idx)=>{
+    const b = document.createElement('button');
+    b.className = 'bank-letter';
+    b.textContent = letter;
+    b.addEventListener('click', ()=>onBankClick(idx, letter, b));
+    bankEl.appendChild(b);
+    bankLetters.push({letter, used:false, el:b});
+  });
+
+  el('actionRow').style.display = 'none';
+  log('');
+  el('answerReveal').textContent = '';
+  locked = false;
+  startTimer();
+}
+
+function onBankClick(idx, letter, btnEl){
+  if(locked) return;
+  if(btnEl.classList.contains('used')) return;
+  const nextBlank = blanks.find(b=>!b.filled);
+  if(!nextBlank) return;
+  nextBlank.filled = true;
+  nextBlank.chosen = letter;
+  nextBlank.bankIdx = idx;
+  btnEl.classList.add('used');
+  const boxEl = document.querySelector('.letter-box[data-index="'+nextBlank.index+'"]');
+  boxEl.textContent = letter;
+  boxEl.classList.add('filled');
+
+  if(blanks.every(b=>b.filled)){
+    checkAnswer();
+  }
+}
+
+function onBlankClick(index){
+  if(locked) return;
+  const b = blanks.find(x=>x.index===index);
+  if(!b || !b.filled) return;
+  b.filled = false;
+  const boxEl = document.querySelector('.letter-box[data-index="'+index+'"]');
+  boxEl.textContent = '';
+  boxEl.classList.remove('filled');
+  if(bankLetters[b.bankIdx]){
+    bankLetters[b.bankIdx].used = false;
+    bankLetters[b.bankIdx].el.classList.remove('used');
+  }
+}
+
+function checkAnswer(){
+  locked = true;
+  clearInterval(timer);
+  const correct = blanks.every(b=>b.chosen === b.letter);
+  if(correct){
+    onCorrect();
+  } else {
+    onWrong('拼字有誤，山賊趁隙偷襲！');
+  }
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timeLeft = TIME_LIMIT;
+  el('timerFill').style.width = '100%';
+  el('timerFill').style.transition = 'none';
+  requestAnimationFrame(()=>{ el('timerFill').style.transition = 'width 1s linear'; });
+  el('timerNum').textContent = timeLeft + ' 秒';
+  timer = setInterval(()=>{
+    timeLeft--;
+    el('timerNum').textContent = Math.max(timeLeft,0) + ' 秒';
+    el('timerFill').style.width = Math.max(timeLeft/TIME_LIMIT*100,0) + '%';
+    if(timeLeft<=0){
+      clearInterval(timer);
+      if(!locked){
+        locked = true;
+        onWrong('時辰已到，未能領悟真意！');
+      }
+    }
+  },1000);
+}
+
+function onCorrect(){
+  showSeal();
+  qi = Math.min(qi+1, 5);
+  updateQiDots();
+  log('答對了！蓄積真氣，選擇下一步行動。');
+  el('actionRow').style.display = 'flex';
+}
+
+function showSeal(){
+  const s = el('seal');
+  s.classList.remove('show');
+  void s.offsetWidth;
+  s.classList.add('show');
+}
+
+function revealAnswer(){
+  blanks.forEach(b=>{
+    const boxEl = document.querySelector('.letter-box[data-index="'+b.index+'"]');
+    if(!boxEl) return;
+    boxEl.textContent = b.letter;
+    boxEl.classList.add('filled');
+    boxEl.classList.remove('reveal-correct','reveal-wrong');
+    if(b.filled && b.chosen === b.letter){
+      boxEl.classList.add('reveal-correct');
+    } else {
+      boxEl.classList.add('reveal-wrong');
+    }
+  });
+  const [word, meaning] = current;
+  el('answerReveal').textContent = '正解： ' + word.toUpperCase() + '（' + meaning + '）';
+}
+
+function onWrong(msg){
+  wrongCount++;
+  el('wrongCount').textContent = wrongCount;
+  const dmg = 8 + wrongCount*4;
+  playerHP = Math.max(0, playerHP - dmg);
+  updateHpBars();
+  const arena = el('arena');
+  const sl = el('slash');
+  sl.classList.remove('show'); void sl.offsetWidth; sl.classList.add('show');
+  arena.classList.remove('shake'); void arena.offsetWidth; arena.classList.add('shake');
+  revealAnswer();
+  log(msg + '（受到 '+dmg+' 點傷害）');
+  qi = 0;
+  updateQiDots();
+  setTimeout(()=>{
+    if(playerHP<=0){ endGame(false); }
+    else { nextQuestion(); }
+  }, 1800);
+}
+
+function doAttack(){
+  if(qi<=0) return;
+  const dmg = 10 + qi*6;
+  enemyHP = Math.max(0, enemyHP - dmg);
+  updateHpBars();
+  log('一式「破陣斬」擊出，造成 '+dmg+' 點傷害！');
+  qi = 0;
+  updateQiDots();
+  el('actionRow').style.display = 'none';
+  setTimeout(()=>{
+    if(enemyHP<=0){ endGame(true); }
+    else { nextQuestion(); }
+  }, 900);
+}
+
+function doHeal(){
+  if(qi<=0) return;
+  const heal = 8 + qi*5;
+  playerHP = Math.min(maxHP, playerHP + heal);
+  updateHpBars();
+  log('運「養氣訣」調息，恢復 '+heal+' 點氣血。');
+  qi = 0;
+  updateQiDots();
+  el('actionRow').style.display = 'none';
+  setTimeout(()=>{ nextQuestion(); }, 900);
+}
+
+function endGame(win){
+  clearInterval(timer);
+  el('battleView').style.display = 'none';
+  el('endView').style.display = 'block';
+  el('endTitle').textContent = win ? '勝' : '敗';
+  el('endTitle').className = 'end-title ' + (win ? 'win' : 'lose');
+  el('endSub').textContent = win
+    ? '你以拼字真意擊敗山賊魁首，威震江湖！'
+    : '氣血耗盡，敗下陣來……江湖路遠，再戰一場！';
+}
+
+function resetGame(){
+  playerHP = 100; enemyHP = 100; qi = 0; wrongCount = 0;
+  el('wrongCount').textContent = 0;
+  updateHpBars(); updateQiDots();
+  el('battleView').style.display = 'block';
+  el('endView').style.display = 'none';
+  refillDeck();
+  nextQuestion();
+}
+
+el('btnAttack').addEventListener('click', doAttack);
+el('btnHeal').addEventListener('click', doHeal);
+el('btnRestart').addEventListener('click', resetGame);
+
+/* ---------- 詞庫擴充功能 ---------- */
+
+function updateWordCountLabel(){
+  el('wordCountLabel').textContent = '目前詞庫共 ' + WORDS_ALL.length + ' 字';
+}
+
+async function loadCustomWords(){
+  try{
+    const res = await window.storage.get('customWords', false);
+    if(res && res.value){
+      customWordsMap = JSON.parse(res.value);
+    }
+  }catch(e){
+    customWordsMap = {};
+  }
+  rebuildWordsAll();
+  updateWordCountLabel();
+}
+
+async function saveCustomWords(){
+  try{
+    await window.storage.set('customWords', JSON.stringify(customWordsMap), false);
+  }catch(e){
+    console.error('儲存詞庫失敗', e);
+  }
+}
+
+function openLibModal(){
+  el('libModal').classList.add('show');
+  el('modalStatus').classList.remove('error');
+  el('modalStatus').textContent = '';
+  el('fileInput').value = '';
+}
+function closeLibModal(){
+  el('libModal').classList.remove('show');
+}
+
+el('btnOpenLib').addEventListener('click', openLibModal);
+el('btnCloseLib').addEventListener('click', closeLibModal);
+el('libModal').addEventListener('click', (e)=>{
+  if(e.target === el('libModal')) closeLibModal();
+});
+
+el('fileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const statusEl = el('modalStatus');
+  statusEl.classList.remove('error');
+  statusEl.textContent = '讀取中...';
+
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const data = new Uint8Array(ev.target.result);
+      const workbook = XLSX.read(data, {type:'array'});
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:''});
+
+      const headerWords = new Set(['word','words','單字','英文','英文單字','vocabulary']);
+      const headerMeanings = new Set(['meaning','meanings','意思','中文','中文意思','definition']);
+
+      let added = 0, updated = 0, skipped = 0;
+      rows.forEach(row=>{
+        if(!row || row.length < 2){ if(row && row.length) skipped++; return; }
+        const w = String(row[0]||'').trim().toLowerCase();
+        const m = String(row[1]||'').trim();
+        if(!w) return;
+        if(headerWords.has(w) || headerMeanings.has(m.toLowerCase())) return;
+        if(!/^[a-zA-Z]+$/.test(w)){ skipped++; return; }
+        if(!m){ skipped++; return; }
+        const existsInBase = BASE_WORDS.some(bw=>bw[0]===w);
+        if(customWordsMap[w] !== undefined || existsInBase){ updated++; }
+        else { added++; }
+        customWordsMap[w] = m;
+      });
+
+      rebuildWordsAll();
+      saveCustomWords();
+      updateWordCountLabel();
+      refillDeck();
+
+      statusEl.textContent =
+        '匯入完成！新增 '+added+' 字、覆蓋更新 '+updated+' 字' +
+        (skipped ? '，略過 '+skipped+' 筆格式錯誤資料' : '') + '。\n' +
+        '目前詞庫共 '+WORDS_ALL.length+' 字，下一題開始就會出現新單字。';
+    }catch(err){
+      statusEl.classList.add('error');
+      statusEl.textContent = '讀取失敗，請確認檔案格式是否正確（.xlsx / .xls，第一欄英文單字、第二欄中文意思）。';
+    }
+  };
+  reader.onerror = ()=>{
+    statusEl.classList.add('error');
+    statusEl.textContent = '檔案讀取失敗，請再試一次。';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+el('btnDownloadTemplate').addEventListener('click', ()=>{
+  const wsData = [
+    ['word','meaning'],
+    ['resilient','有韌性的'],
+    ['ubiquitous','無所不在的'],
+    ['meticulous','一絲不苟的']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'words');
+  XLSX.writeFile(wb, '單字庫範例格式.xlsx');
+});
+
+el('btnClearCustom').addEventListener('click', async ()=>{
+  if(!confirm('確定要清除所有自訂匯入的單字嗎？（內建 1000 字不受影響）')) return;
+  customWordsMap = {};
+  await saveCustomWords();
+  rebuildWordsAll();
+  updateWordCountLabel();
+  refillDeck();
+  el('modalStatus').classList.remove('error');
+  el('modalStatus').textContent = '已清除自訂詞庫，僅保留內建 1000 字。';
+});
+
+async function init(){
+  await loadCustomWords();
+  resetGame();
+}
+init();
+</script>
+</body>
+</html>
