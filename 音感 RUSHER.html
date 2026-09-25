@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音感 RUSHER</title>
+<style>
+:root{
+  --bg:#0b0c14; --panel:#161826; --panel2:#1f2236; --line:#2c2f48;
+  --accent:#7c5cff; --accent2:#ff5c9a; --good:#3ddc84; --bad:#ff4d4d; --text:#eef0ff; --sub:#9a9dc2;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0c14;--text:#eef0ff;}}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+html,body{height:100%;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC",Segoe UI,sans-serif;overflow-x:hidden;}
+.screen{display:none;min-height:100%;padding:16px;max-width:720px;margin:0 auto;}
+.screen.active{display:block;}
+h1{font-size:1.4rem;margin:8px 0 4px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.sub{color:var(--sub);font-size:.85rem;margin-bottom:16px;}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 16px;font-size:.95rem;background:var(--panel2);color:var(--text);}
+button:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:600;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;}
+.song-item{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.song-item .name{font-weight:600;}
+input[type=text],input[type=number]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:.95rem;width:100%;}
+label{font-size:.8rem;color:var(--sub);display:block;margin-bottom:4px;}
+.field{margin-bottom:10px;}
+.grid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px;}
+.grid{display:grid;gap:3px;}
+.lane-row{display:flex;gap:3px;margin-bottom:3px;}
+.cell{width:26px;height:26px;border-radius:5px;background:var(--panel2);flex:none;border:1px solid var(--line);}
+.cell.on{background:var(--accent);border-color:var(--accent2);}
+.cell.bar-start{border-left:2px solid var(--accent2);}
+.lane-label{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--sub);flex:none;}
+#game-area{position:relative;height:60vh;max-height:520px;background:linear-gradient(180deg,#0e1020,#161a30);border-radius:14px;overflow:hidden;border:1px solid var(--line);}
+.lane{position:absolute;top:0;bottom:0;width:25%;border-right:1px solid rgba(255,255,255,.06);}
+.hitline{position:absolute;left:0;right:0;bottom:14%;height:4px;background:var(--accent2);box-shadow:0 0 12px var(--accent2);}
+.note{position:absolute;left:6%;width:88%;height:22px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.keyhint{position:absolute;bottom:0;left:0;right:0;height:12%;display:flex;}
+.keyhint div{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--sub);border-top:1px solid var(--line);}
+.hud{display:flex;justify-content:space-between;margin:10px 0;font-size:.9rem;color:var(--sub);}
+.hud b{color:var(--text);font-size:1.1rem;}
+#judge{position:absolute;top:10%;left:0;right:0;text-align:center;font-weight:800;font-size:1.3rem;opacity:0;transition:opacity .1s;pointer-events:none;}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;background:var(--panel2);font-size:.7rem;color:var(--sub);margin-left:6px;}
+.count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;font-weight:800;color:var(--text);background:rgba(10,10,20,.6);}
+.icon-btn{background:none;color:var(--sub);font-size:1.1rem;padding:6px 8px;}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <h1>🎮 音感 RUSHER</h1>
+  <div class="sub">自己編曲、自己 Rush！點格子做出你的節奏譜，然後下來玩。</div>
+  <button class="btn-primary" onclick="openEditor()">➕ 創作新歌曲</button>
+  <h1 style="font-size:1.1rem;margin-top:22px;">🎵 內建歌曲庫（50 首）</h1>
+  <div id="builtinList"></div>
+  <h1 style="font-size:1.1rem;margin-top:18px;">✍️ 我的創作</h1>
+  <div id="songList" style="margin-top:8px;"></div>
+</div>
+
+<div id="editor" class="screen">
+  <button class="icon-btn" onclick="goMenu()">← 返回</button>
+  <h1>編曲器</h1>
+  <div class="field"><label>歌曲名稱</label><input id="songName" type="text" placeholder="我的歌"></div>
+  <div class="field"><label>速度 BPM</label><input id="bpm" type="number" value="120" min="60" max="220"></div>
+  <div class="btn-row" style="margin-bottom:10px;">
+    <button onclick="addBar()">＋ 加一小節</button>
+    <button onclick="removeBar()">－ 減一小節</button>
+    <button onclick="clearGrid()">清空</button>
+  </div>
+  <div class="grid-wrap"><div id="gridEl"></div></div>
+  <div class="btn-row">
+    <button onclick="previewSong()">▶ 試聽</button>
+    <button class="btn-primary" onclick="saveSong()">💾 儲存</button>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div class="hud">
+    <div>分數 <b id="scoreVal">0</b></div>
+    <div>連擊 <b id="comboVal">0</b></div>
+    <button class="icon-btn" onclick="stopGame(true)">✕ 離開</button>
+  </div>
+  <div id="game-area">
+    <div class="lane" style="left:0%"></div><div class="lane" style="left:25%"></div>
+    <div class="lane" style="left:50%"></div><div class="lane" style="left:75%"></div>
+    <div class="hitline"></div>
+    <div class="keyhint"><div>D</div><div>F</div><div>J</div><div>K</div></div>
+    <div id="judge"></div>
+    <div id="countEl" class="count" style="display:none;"></div>
+  </div>
+  <div class="sub" style="text-align:center;margin-top:10px;">用鍵盤 D F J K 對應四個軌道，手機請點下方按鈕</div>
+  <div class="btn-row" id="touchKeys" style="justify-content:center;"></div>
+</div>
+
+<div id="result" class="screen">
+  <h1>結果</h1>
+  <div class="card">
+    <div>最終分數：<b id="rScore"></b></div>
+    <div>最大連擊：<b id="rCombo"></b></div>
+    <div>準確率：<b id="rAcc"></b></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="retrySong()">🔁 再玩一次</button>
+    <button onclick="goMenu()">回主選單</button>
+  </div>
+</div>
+
+<script>
+const LANES=4, KEYS=['d','f','j','k'], PITCHES=[261.63,329.63,392.00,523.25]; // C4 E4 G4 C5
+let songs = JSON.parse(localStorage.getItem('rusher_songs')||'[]');
+let curSteps = 16, curGrid = LANES===4? [[],[],[],[]]:[]; // grid[lane] = array of 0/1 length curSteps
+let editingIndex = -1;
+let audioCtx = null;
+
+function ensureCtx(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+
+function switchScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goMenu(){stopGame(false);renderMenu();switchScreen('menu');}
+
+// ---- Procedurally generated built-in song library (50 songs) ----
+function mulberry32(seed){ let t=seed>>>0; return function(){ t+=0x6D2B79F5; let r=Math.imul(t^t>>>15,1|t); r=r+Math.imul(r^r>>>7,61|r)^r; return ((r^r>>>14)>>>0)/4294967296; }; }
+function genBuiltIns(){
+  const adj=['電子','搖滾','爵士','夢幻','復古','極速','霓虹','浪漫','夜行','熱血','冰冷','溫柔','狂野','寧靜','未來','街頭','海洋','星空','沙漠','城市'];
+  const noun=['節奏','旋律','脈動','律動','漂流','風暴','迴響','幻影','軌跡','脈搏'];
+  const list=[];
+  for(let i=0;i<50;i++){
+    const rand = mulberry32(1000 + i*37);
+    const name = adj[i%adj.length] + noun[Math.floor(i/adj.length)%noun.length] + ' ' + (i+1);
+    const bpm = 90 + Math.floor(rand()*90);
+    const dt = 60/bpm/4;
+    const minSteps = Math.ceil(180/dt/16)*16; // at least 3 minutes, rounded to a full bar
+    const steps = minSteps;
+    const density = 0.22 + (i%5)*0.04;
+    const chordChance = (i%4===0) ? 0.12 : 0.03;
+    const grid = [Array(steps).fill(0),Array(steps).fill(0),Array(steps).fill(0),Array(steps).fill(0)];
+    for(let st=0; st<steps; st++){
+      const waveDensity = density * (0.65 + 0.5*Math.sin(st/40 + i));
+      if(rand() < waveDensity){
+        const lane = Math.floor(rand()*4);
+        grid[lane][st] = 1;
+        if(rand() < chordChance){ const l2 = (lane+1+Math.floor(rand()*3))%4; grid[l2][st] = 1; }
+      }
+    }
+    list.push({name, bpm, grid, builtin:true});
+  }
+  return list;
+}
+const builtInSongs = genBuiltIns();
+
+function songDur(s){ const secs = s.grid[0].length * stepDuration(s.bpm); const m=Math.floor(secs/60), sec=Math.round(secs%60); return m+':'+String(sec).padStart(2,'0'); }
+
+function renderMenu(){
+  const bl = document.getElementById('builtinList');
+  bl.innerHTML = builtInSongs.map((s,i)=>`
+    <div class="card song-item">
+      <div><div class="name">${s.name}</div><div class="sub">BPM ${s.bpm}<span class="pill">${songDur(s)}</span></div></div>
+      <div class="btn-row" style="margin:0;"><button class="btn-primary" onclick="startGame(builtInSongs[${i}])">▶ 玩</button></div>
+    </div>`).join('');
+
+  const el = document.getElementById('songList');
+  if(songs.length===0){ el.innerHTML='<div class="sub">還沒有自製歌曲，點上面按鈕開始創作！</div>'; return; }
+  el.innerHTML = songs.map((s,i)=>`
+    <div class="card song-item">
+      <div><div class="name">${s.name}</div><div class="sub">BPM ${s.bpm}<span class="pill">${songDur(s)}</span></div></div>
+      <div class="btn-row" style="margin:0;">
+        <button class="btn-primary" onclick="startGame(songs[${i}])">▶ 玩</button>
+        <button onclick="openEditor(${i})">編輯</button>
+        <button onclick="deleteSong(${i})">刪除</button>
+      </div>
+    </div>`).join('');
+}
+function deleteSong(i){ songs.splice(i,1); localStorage.setItem('rusher_songs', JSON.stringify(songs)); renderMenu(); }
+
+// ---- EDITOR ----
+function openEditor(i){
+  editingIndex = (typeof i==='number')? i : -1;
+  if(editingIndex>=0){
+    const s = songs[editingIndex];
+    document.getElementById('songName').value = s.name;
+    document.getElementById('bpm').value = s.bpm;
+    curGrid = s.grid.map(l=>l.slice());
+    curSteps = curGrid[0].length;
+  } else {
+    document.getElementById('songName').value='';
+    document.getElementById('bpm').value=120;
+    curSteps=16; curGrid=[Array(16).fill(0),Array(16).fill(0),Array(16).fill(0),Array(16).fill(0)];
+  }
+  drawGrid(); switchScreen('editor');
+}
+function drawGrid(){
+  const g = document.getElementById('gridEl'); g.innerHTML='';
+  const labels=['D','F','J','K'];
+  for(let l=0;l<LANES;l++){
+    const row=document.createElement('div'); row.className='lane-row';
+    const lab=document.createElement('div'); lab.className='lane-label'; lab.textContent=labels[l]; row.appendChild(lab);
+    for(let st=0;st<curSteps;st++){
+      const c=document.createElement('div');
+      c.className='cell'+(curGrid[l][st]?' on':'')+(st%16===0?' bar-start':'');
+      c.onclick=()=>{ curGrid[l][st]=curGrid[l][st]?0:1; c.classList.toggle('on'); };
+      row.appendChild(c);
+    }
+    g.appendChild(row);
+  }
+}
+function addBar(){ curSteps+=16; curGrid=curGrid.map(l=>l.concat(Array(16).fill(0))); drawGrid(); }
+function removeBar(){ if(curSteps<=16) return; curSteps-=16; curGrid=curGrid.map(l=>l.slice(0,curSteps)); drawGrid(); }
+function clearGrid(){ curGrid=curGrid.map(l=>l.map(()=>0)); drawGrid(); }
+
+function stepDuration(bpm){ return 60/bpm/4; } // 16th note seconds
+
+function scheduleGrid(grid, bpm, ctx, startAt){
+  const dt = stepDuration(bpm);
+  for(let l=0;l<LANES;l++){
+    for(let st=0;st<grid[l].length;st++){
+      if(!grid[l][st]) continue;
+      const t = startAt + st*dt;
+      playBlip(ctx, PITCHES[l], t);
+    }
+  }
+}
+function playBlip(ctx, freq, time){
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type='square'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.exponentialRampToValueAtTime(0.18,time+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,time+0.15);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(time); o.stop(time+0.16);
+}
+
+function previewSong(){
+  const ctx = ensureCtx();
+  const bpm = +document.getElementById('bpm').value||120;
+  scheduleGrid(curGrid, bpm, ctx, ctx.currentTime+0.1);
+}
+
+function saveSong(){
+  const name = document.getElementById('songName').value.trim() || '未命名';
+  const bpm = +document.getElementById('bpm').value || 120;
+  const song = {name, bpm, grid: curGrid.map(l=>l.slice())};
+  if(editingIndex>=0) songs[editingIndex]=song; else songs.push(song);
+  localStorage.setItem('rusher_songs', JSON.stringify(songs));
+  goMenu();
+}
+
+// ---- GAME ----
+let gameState=null;
+function startGame(s){
+  const dt = stepDuration(s.bpm);
+  let notes=[];
+  for(let l=0;l<LANES;l++) for(let st=0;st<s.grid[l].length;st++) if(s.grid[l][st]) notes.push({lane:l, t:st*dt, hit:false});
+  notes.sort((a,b)=>a.t-b.t);
+  const travel = 1.6; // seconds fall time
+  gameState={song:s, notes, travel, score:0, combo:0, maxCombo:0, hitCount:0, total:notes.length, running:false};
+  document.getElementById('touchKeys').innerHTML = KEYS.map((k,idx)=>`<button onclick="hitLane(${idx})" style="flex:1;">${k.toUpperCase()}</button>`).join('');
+  switchScreen('game');
+  countdownThenPlay();
+}
+function retrySong(){ startGame(gameState.song); }
+
+function countdownThenPlay(){
+  const el=document.getElementById('countEl'); el.style.display='flex';
+  let n=3; el.textContent=n;
+  const iv=setInterval(()=>{
+    n--; if(n>0){el.textContent=n;} else {clearInterval(iv); el.style.display='none'; launchGame();}
+  },700);
+}
+
+function launchGame(){
+  const ctx = ensureCtx();
+  const startAt = ctx.currentTime + 0.3;
+  scheduleGrid(gameState.song.grid, gameState.song.bpm, ctx, startAt);
+  gameState.ctx=ctx; gameState.startAt=startAt; gameState.running=true;
+  document.getElementById('scoreVal').textContent='0';
+  document.getElementById('comboVal').textContent='0';
+  requestAnimationFrame(gameLoop);
+  window.addEventListener('keydown', keyHandler);
+  gameState.endTimer = setTimeout(()=>endGame(), (gameState.notes.length? gameState.notes[gameState.notes.length-1].t:0)*1000 + gameState.travel*1000 + 800);
+}
+function keyHandler(e){ const idx=KEYS.indexOf(e.key.toLowerCase()); if(idx>=0) hitLane(idx); }
+
+function hitLane(lane){
+  if(!gameState||!gameState.running) return;
+  const now = gameState.ctx.currentTime - gameState.startAt;
+  let best=null, bestDiff=999;
+  for(const n of gameState.notes){
+    if(n.lane!==lane||n.hit) continue;
+    const diff = Math.abs(n.t-now);
+    if(diff<bestDiff){bestDiff=diff; best=n;}
+  }
+  const el=document.getElementById('game-area');
+  if(best && bestDiff<0.22){
+    best.hit=true; gameState.hitCount++;
+    let judge='GOOD', pts=50;
+    if(bestDiff<0.08){judge='PERFECT'; pts=100;}
+    gameState.score+=pts + gameState.combo*2;
+    gameState.combo++; gameState.maxCombo=Math.max(gameState.maxCombo,gameState.combo);
+    showJudge(judge,'var(--good)');
+  } else {
+    gameState.combo=0; showJudge('MISS','var(--bad)');
+  }
+  document.getElementById('scoreVal').textContent=gameState.score;
+  document.getElementById('comboVal').textContent=gameState.combo;
+}
+function showJudge(text,color){
+  const j=document.getElementById('judge'); j.textContent=text; j.style.color=color; j.style.opacity=1;
+  clearTimeout(showJudge._t); showJudge._t=setTimeout(()=>j.style.opacity=0,220);
+}
+
+function gameLoop(){
+  if(!gameState||!gameState.running) return;
+  const area = document.getElementById('game-area');
+  area.querySelectorAll('.note').forEach(n=>n.remove());
+  const now = gameState.ctx.currentTime - gameState.startAt;
+  const h = area.clientHeight, hitY = h*0.86;
+  for(const n of gameState.notes){
+    if(n.hit) continue;
+    const timeToHit = n.t - now;
+    if(timeToHit < -0.3){ if(timeToHit<-0.3 && !n.missed){n.missed=true; gameState.combo=0; document.getElementById('comboVal').textContent=0;} continue; }
+    if(timeToHit > gameState.travel) continue;
+    const progress = 1 - (timeToHit/gameState.travel);
+    const y = progress*hitY - 11;
+    const div=document.createElement('div'); div.className='note';
+    div.style.top=y+'px'; div.style.left=(n.lane*25)+'%'; div.style.width='23%';
+    area.appendChild(div);
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+function endGame(){ stopGame(true); }
+function stopGame(showResult){
+  if(!gameState) { return; }
+  gameState.running=false;
+  window.removeEventListener('keydown', keyHandler);
+  clearTimeout(gameState.endTimer);
+  if(showResult){
+    document.getElementById('rScore').textContent=gameState.score;
+    document.getElementById('rCombo').textContent=gameState.maxCombo;
+    const acc = gameState.total? Math.round(100*gameState.hitCount/gameState.total):0;
+    document.getElementById('rAcc').textContent=acc+'%';
+    switchScreen('result');
+  }
+}
+
+renderMenu();
+</script>
+</body>
+</html>
